@@ -1,3 +1,6 @@
+import {mountPlates} from './src/plate-ui.mjs';
+import {inventory, examplePlan} from './src/examples.mjs';
+
 // Демонстрационные данные для макета. Бизнес-логику подключаем в #4–7.
 const tools = [
   {
@@ -84,6 +87,11 @@ function setup(tool) {
     </div>
     <details><summary>${tool.hint}</summary><p>${tool.detail}</p></details>`;
   $('#panels').append(section);
+  if (tool.id === 'plates') {
+    return mountPlates(section.querySelector('.bench'), {
+      inventory, platePlan:examplePlan, examples:tool.examples
+    });
+  }
   const form = section.querySelector('form');
   const inputs = [...form.querySelectorAll('input')];
   const buttons = [...form.querySelectorAll('.presets button')];
