@@ -13,5 +13,5 @@ const examples = [
 export function examplePlan(target,bar,stock) {
   if (stock.length !== inventory.length ||
     stock.some(({kg,pieces},i) => kg !== inventory[i].kg || pieces !== inventory[i].pieces)) return null;
-  return examples.find(item => item.target === target && item.bar === bar);
+  return examples.find(item => item.target === target && item.bar === bar) ?? null;
 }
