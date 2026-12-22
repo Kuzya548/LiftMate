@@ -1,5 +1,6 @@
 import {mountPlates} from './src/plate-ui.mjs';
 import {inventory, examplePlan} from './src/examples.mjs';
+import {connectCalculators} from './src/transfer.mjs';
 
 // Демонстрационные данные для макета. Бизнес-логику подключаем в #4–7.
 const tools = [
@@ -98,6 +99,13 @@ function setup(tool) {
   const error = form.querySelector('[role=alert]');
   const status = section.querySelector('[role=status]');
   const art = section.querySelector('img');
+  let resultKg = null;
+  if (tool.id === 'max') {
+    status.insertAdjacentHTML('afterend', `<div class="handoff">
+      <button id="send-plates" type="button">В подбор блинов</button>
+      <button id="send-strength" type="button">В относительную силу</button>
+    </div>`);
+  }
 
   function update(checkEmpty = false) {
     const values = inputs.map(el => el.value.trim().replace(',', '.'));
@@ -118,6 +126,10 @@ function setup(tool) {
       : '<strong>—</strong><p>Выберите готовый пример.</p>';
     art.src = 'assets/' + (match?.art || tool.art) + '.svg';
     art.hidden = !match;
+    if (tool.id === 'max') {
+      resultKg = match ? Number(match.answer.replace(',', '.')) : null;
+      $('#send-plates').disabled = $('#send-strength').disabled = !resultKg;
+    }
   }
   buttons.forEach((button,index) => {
     button.onclick = () => {
@@ -134,6 +146,14 @@ function setup(tool) {
     inputs[0].focus();
   };
   buttons[0].click();
+  return {
+    getResultKg:() => resultKg,
+    setLiftKg(kg) {
+      inputs[0].value = String(kg).replace('.', ',');
+      update();
+    },
+    reset() { form.reset(); }
+  };
 }
 
 function route() {
@@ -144,6 +164,23 @@ function route() {
   }
   document.title = 'LiftMate — ' + active.title;
 }
-tools.forEach(setup);
+const widgets = Object.fromEntries(tools.map(tool => [tool.id,setup(tool)]));
+connectCalculators({
+  max:widgets.max,
+  plates:{
+    setTargetKg(kg) { location.hash = 'plates'; route(); widgets.plates.setTargetKg(kg); },
+    reset:widgets.plates.reset
+  },
+  strength:{
+    setLiftKg(kg) {
+      location.hash = 'strength';
+      route();
+      widgets.strength.setLiftKg(kg);
+      $('#tool-strength input').focus();
+    },
+    reset:widgets.strength.reset
+  },
+  sendToPlates:$('#send-plates'), sendToStrength:$('#send-strength'), reset:$('#reset-all')
+});
 window.addEventListener('hashchange', route);
 route();
