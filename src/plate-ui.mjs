@@ -20,12 +20,15 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
         </div>
         <button type="submit" class="primary">Подобрать блины</button>
       </form>
+      <p>Примеры со стандартным набором</p>
       <div class="presets" data-part="examples"></div>
-      <h3>Доступные блины</h3>
-      <div class="stock-row captions"><span>Вес, кг</span><span>Всего, шт.</span></div>
-      <div data-part="stock"></div>
-      <button data-part="add" type="button">+ Добавить номинал</button>
-      <p>Укажите общее число блинов. Для каждой пары нужны два одинаковых блина.</p>
+      <details data-part="inventory">
+        <summary>Доступные блины</summary>
+        <div class="stock-row captions"><span>Вес, кг</span><span>Всего, шт.</span></div>
+        <div data-part="stock"></div>
+        <button data-part="add" type="button">+ Добавить номинал</button>
+        <p>Укажите общее число блинов. Для каждой пары нужны два одинаковых блина.</p>
+      </details>
     </div>
     <div class="assembly">
       <div class="readout" aria-live="polite">
@@ -37,7 +40,7 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
         <div data-part="left" class="sleeve"></div><div class="shaft"></div>
         <div data-part="right" class="sleeve"></div>
       </div>
-      <h3>На одну сторону</h3>
+      <h3>На одну сторону <span data-part="subtotal"></span></h3>
       <div data-part="list" aria-live="polite"></div>
       <h3>Изменить вручную</h3>
       <div data-part="pairs"></div>
@@ -46,6 +49,7 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
   const barInput = find('bar');
   const targetInput = find('target');
   const rows = find('stock');
+  find('inventory').open = matchMedia('(min-width: 761px)').matches;
   let counts = [];
   let targetKg = null;
   let message = '';
@@ -68,11 +72,12 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
     if (!equipmentState) {
       find('weight').textContent = '—';
       find('notice').textContent = 'Проверьте вес грифа, номиналы и количество блинов.';
-      for (const id of ['left','right','pairs','list']) find(id).replaceChildren();
+      for (const id of ['left','right','pairs','list','subtotal']) find(id).replaceChildren();
       return;
     }
     const {bar,stock} = equipmentState;
     const kg = totalKg(bar,stock,counts);
+    find('subtotal').textContent = '· ' + fmt((kg-bar)/2) + ' кг';
     find('weight').innerHTML = `${fmt(kg)} <span>кг</span>`;
     find('notice').textContent = message || (targetKg > 0 ?
       Math.abs(targetKg-kg) < 1e-8 ? 'Цель достигнута' :

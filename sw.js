@@ -1,6 +1,6 @@
 // Increment on each release, including changes to imported modules.
 const prefix = 'liftmate:' + self.registration.scope + ':';
-const version = prefix + '1';
+const version = prefix + '2';
 const assets = [
   'index.html', 'manifest.webmanifest', 'icons/calculator-192.png', 'icons/calculator-512.png',
   'app.js', 'style.css', 'src/plate-ui.css', 'src/plate-ui.mjs', 'src/load.mjs',
