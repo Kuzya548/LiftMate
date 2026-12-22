@@ -184,3 +184,9 @@ connectCalculators({
 });
 window.addEventListener('hashchange', route);
 route();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    $('footer').insertAdjacentHTML('beforeend','<span role="alert">Офлайн-режим недоступен.</span>');
+  });
+}
