@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>LiftMate — Калькуляторы</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z"/></symbol>
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8.5 12l2.5 2.5 5-5"/></symbol>
+  </svg>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#max" aria-label="LiftMate, на главную"><img src="assets/mark.svg" width="32" height="32" alt="">LiftMate</a>
+      <nav aria-label="Калькуляторы">
+        <a href="#max">Максимум<span> на раз</span></a>
+        <a href="#plates"><span>Подбор блинов</span><b>Блины</b></a>
+        <a href="#strength"><span>Относительная сила</span><b>Сила</b></a>
+      </nav>
+      <button id="help"><svg aria-hidden="true"><use href="#book"/></svg>Справка</button>
+      <button id="theme" aria-label="Светлая тема" aria-pressed="false"><svg aria-hidden="true"><use href="#sun"/></svg></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="panels"></div>
+    <noscript>Для просмотра примеров включите JavaScript.</noscript>
+  </main>
+  <footer class="wrap"><svg aria-hidden="true"><use href="#shield"/></svg>Данные остаются в этой вкладке и удаляются при обновлении страницы</footer>
+  <dialog aria-labelledby="guide">
+    <h2 id="guide">Как посмотреть примеры</h2>
+    <p>Выберите инструмент вверху. В каждом есть три готовых примера. Нажмите на один из них, чтобы подставить значения и увидеть результат.</p>
+    <p>Можно менять числа в полях и проверять ввод. Расчёты для произвольных значений пока в разработке.</p>
+    <p>«Сбросить» очищает поля текущего инструмента. Обновление страницы возвращает начальные примеры и тёмную тему.</p>
+    <form method="dialog"><button>Понятно</button></form>
+  </dialog>
+</body>
+</html>
