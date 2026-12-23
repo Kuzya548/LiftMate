@@ -4,15 +4,60 @@ const serve = require('../serve.cjs');
 const {once} = require('node:events');
 const path = require('node:path');
 
+// Count calls to the real export rather than inferring them from the UI.
+async function traceSolver(ctx) {
+  await ctx.addInitScript(() => {
+    const instantiate = WebAssembly.instantiate.bind(WebAssembly);
+    window.solverCalls = 0;
+    window.solverInstances = 0;
+    WebAssembly.instantiate = async (...args) => {
+      const loaded = await instantiate(...args);
+      const api = loaded.instance?.exports;
+      if (!api?.plate_solve) return loaded;
+      window.solverInstances++;
+      return {module:loaded.module,instance:{exports:{
+        ...api, plate_solve(...data) {
+          window.solverCalls++;
+          return api.plate_solve(...data);
+        }
+      }}};
+    };
+  });
+}
+
+async function moduleFailure(browser,url) {
+  const ctx = await browser.newContext({serviceWorkers:'block'});
+  try {
+    await ctx.route('**/src/plates.wasm',route => route.abort());
+    const page = await ctx.newPage();
+    page.setDefaultTimeout(7500);
+    await page.goto(url+'#plates');
+    await page.getByText(/Автоподбор недоступен/).waitFor();
+    assert.ok(await page.isDisabled('[data-part=solve]'));
+    await page.getByRole('button',{name:'Добавить пару 5 кг',exact:true}).click();
+    assert.equal(await page.innerText('[data-part=weight]'),'30 кг');
+    await page.click('nav [href="#max"]');
+    await page.fill('#load','72');
+    assert.equal(await page.innerText('#tool-max strong'),'84 кг');
+    await page.click('#send-strength');
+    assert.equal(await page.inputValue('#lift'),'84');
+    assert.match(await page.innerText('#tool-strength strong'),/1,12/);
+  } finally { await ctx.close(); }
+}
+
 async function scenario(browser,url,width,theme,engine) {
   const ctx = await browser.newContext({
     viewport:{width,height:width < 700 ? 870 : 840},colorScheme:theme
   });
+  await traceSolver(ctx);
   const errors = [];
   const page = await ctx.newPage();
   page.setDefaultTimeout(7500);
   page.on('pageerror',e => errors.push(e.message));
+  const wasmResponse = page.waitForResponse(r => r.url().endsWith('/src/plates.wasm'));
   await page.goto(url);
+  assert.match((await wasmResponse).headers()['content-type'],/^application\/wasm/);
+  await page.waitForFunction(() => window.solverCalls > 0);
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   const el = key => page.locator('[data-part="'+key+'"]');
   const weight = async value => assert.equal(await el('weight').innerText(),value+' кг');
@@ -65,8 +110,11 @@ async function scenario(browser,url,width,theme,engine) {
   assert.equal(await field('strength').inputValue(),'70');
   assert.equal(await field('strength',1).inputValue(),'75');
   await nav('max');
+  const before = await page.evaluate(() => window.solverCalls);
   await click('send-plates');
   await weight(70);
+  assert.equal(await page.evaluate(() => window.solverCalls),before+1);
+  assert.equal(await page.evaluate(() => window.solverInstances),1);
   assert.equal(await el('left').locator('i').count(),2);
   assert.equal(await el('right').locator('i').count(),2);
   assert.equal(await field('strength').inputValue(),'70');
@@ -107,7 +155,7 @@ async function scenario(browser,url,width,theme,engine) {
   }));
   assert.equal(stores.persistent+stores.session+stores.db,0);
   assert.equal(stores.cookies,'');
-  for (const file of ['calculations.js','calculators.css','src/plate-ui.mjs']) {
+  for (const file of ['calculations.js','calculators.css','src/plate-ui.mjs','src/plate-solver.mjs','src/plates.wasm']) {
     assert.ok(stores.cached.includes(new URL(file,url).href));
   }
   assert.ok(stores.cached.every(u => !u.includes('?') && !u.includes('7419')));
@@ -131,12 +179,21 @@ async function scenario(browser,url,width,theme,engine) {
   reopened.on('pageerror',e => errors.push(e.message));
   await reopened.goto(url);
   await reopened.waitForSelector('#tool-max strong');
+  await reopened.waitForFunction(() => window.solverCalls > 0);
   assert.match(await reopened.locator('#tool-max strong').innerText(),/70/);
   assert.equal(await reopened.inputValue('[data-part=target]'),'85');
   await reopened.click('#send-plates');
   assert.equal(await reopened.locator('[data-part=weight]').innerText(),'70 кг');
-  await reopened.getByRole('button',{name:'Добавить пару 10 кг',exact:true}).click();
-  assert.equal(await reopened.locator('[data-part=weight]').innerText(),'90 кг');
+  // Both 20+5 and 15+10 are optimal. Pick a pair still in stock.
+  const ten = reopened.getByRole('button',{name:'Добавить пару 10 кг',exact:true});
+  const extra = await ten.isEnabled() ? 10 : 20;
+  await reopened.getByRole('button',{name:'Добавить пару '+extra+' кг',exact:true}).click();
+  assert.equal(await reopened.locator('[data-part=weight]').innerText(),(70+2*extra)+' кг');
+  const offlineBefore = await reopened.evaluate(() => window.solverCalls);
+  await reopened.fill('[data-part=target]','77,5');
+  await reopened.click('[data-part=solve]');
+  assert.equal(await reopened.innerText('[data-part=weight]'),'77,5 кг');
+  assert.equal(await reopened.evaluate(() => window.solverCalls),offlineBefore+1);
   await reopened.locator('nav [href="#strength"]').click();
   await reopened.locator('#tool-strength .presets button').last().click();
   assert.match(await reopened.locator('#tool-strength strong').innerText(),/1,5 ×/);
@@ -146,6 +203,7 @@ async function scenario(browser,url,width,theme,engine) {
   assert.equal(await reopened.locator('#tool-max strong').innerText(),'78 кг');
   await reopened.goto(new URL('/',url).href);
   await reopened.waitForSelector('#tool-max strong');
+  await reopened.waitForFunction(() => window.solverCalls > 0);
   assert.deepEqual(errors,[]);
   await ctx.close();
   console.log('PASS',engine,browser.version(),width,theme,'transfer, inventory, reset, privacy, offline');
@@ -170,8 +228,10 @@ async function scenario(browser,url,width,theme,engine) {
         } finally { await profile.close(); }
       }
       const browser = engine === 'firefox' ? await firefox.launch() :
-        await chromium.launch(engine === 'chromium' ? {} : {channel:engine});
+        await chromium.launch(engine === 'chromium'
+          ? {executablePath:process.env.CHROMIUM_PATH} : {channel:engine});
       try {
+        await moduleFailure(browser,url);
         for (const [width,theme] of [[1360,'light'],[390,'dark'],[1360,'dark'],[390,'light']]) {
           await scenario(browser,url,width,theme,engine);
         }
