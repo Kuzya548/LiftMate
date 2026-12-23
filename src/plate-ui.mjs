@@ -1,6 +1,7 @@
 import {totalKg, changePair, pairChanges} from './load.mjs';
 
-const shade = kg => kg >= 20 ? 'blue' : kg >= 10 ? 'gold' : kg >= 5 ? 'green' : kg >= 2 ? 'red' : 'grey';
+const plateColors = new Map([[10,'blue'], [5,'red'], [2.5,'blue'], [1.25,'yellow']]);
+const shade = kg => plateColors.get(kg) ?? (kg >= 20 ? 'blue' : kg >= 10 ? 'gold' : kg >= 5 ? 'green' : kg >= 2 ? 'red' : 'grey');
 
 export function mountPlates(root,{inventory, solver, initialBar = 20, examples = [],
   read, put, error, weight, currentUnit, invalidate}) {

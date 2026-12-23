@@ -35,6 +35,7 @@
 .plate-ui .blue { --paint:#3567d7 }
 .plate-ui .red { --paint:#d84d4d }
 .plate-ui .gold { --paint:#dc931d }
+.plate-ui .yellow { --paint:#facc15 }
 .plate-ui .green { --paint:#149176 }
 .plate-ui .grey { --paint:#8593a6 }
 .plate-ui i { display:inline-block; background:var(--paint); width:11px; height:11px; border-radius:50%; margin-right:8px }

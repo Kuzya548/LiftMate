@@ -1,5 +1,5 @@
 const prefix = 'liftmate:' + self.registration.scope + ':';
-const version = prefix + '5';
+const version = prefix + '6';
 const assets = [
   'index.html', 'manifest.webmanifest', 'icons/calculator-192.png', 'icons/calculator-512.png',
   'app.js', 'calculations.js', 'calculators.css', 'style.css', 'src/plate-ui.css', 'src/plate-ui.mjs', 'src/load.mjs',
