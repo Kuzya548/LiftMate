@@ -1,3 +1,4 @@
+import {loadPlateSolver} from './src/plate-solver.mjs';
 import {Lift} from './calculations.js';
 import {inventory} from './src/examples.mjs';
 import {mountPlates} from './src/plate-ui.mjs';
@@ -137,7 +138,7 @@ function setup(tool) {
   const bench = section.querySelector('.bench');
   if (tool.id === 'plates') {
     const widget = mountPlates(bench, {
-      inventory, examples:tool.examples, platePlan:Lift.platePlan,
+      inventory, examples:tool.examples, solver:loadPlateSolver(),
       read, put, error, weight, currentUnit:() => unit, invalidate:input => values.delete(input)
     });
     refresh.push(widget.refresh);
