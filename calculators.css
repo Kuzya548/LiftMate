@@ -1,0 +1,38 @@
+.units {display:flex;justify-content:flex-end;gap:4px;margin:12px 0}
+.units button,#add,#save {border:1px solid var(--line);background:var(--control);border-radius:8px;padding:8px 16px}
+.units [aria-pressed=true],#save {background:var(--accent);color:var(--bg)}
+#save,#add {margin-top:16px}
+#add:disabled {opacity:.5;cursor:default}
+#panels h1 {margin-top:0}
+#panels h3 {font-size:17px;margin:24px 0 8px}
+#panels label {display:block;min-width:0}
+#panels .fields[hidden] {display:none}
+#second {margin-top:16px}
+select {width:100%;display:block;color:inherit;background:var(--surface);font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;margin-top:8px;height:62px;padding:0 10px}
+#panels [role=alert] {display:block}
+#panels .note {font-size:14px;color:var(--muted);margin:12px 0}
+.stock {display:grid;grid-template-columns:1.6fr 1fr auto;align-items:start;gap:10px;margin-top:12px}
+.stock input {font-size:18px;height:42px}
+.stock button {margin-top:30px;font-size:20px}
+#panels .presets {grid-template-columns:repeat(auto-fit,minmax(98px,1fr))}
+#panels .presets button {white-space:normal;justify-content:center;min-height:44px}
+.result strong {font-size:clamp(30px,4vw,54px);overflow-wrap:anywhere;margin:10px 0 18px}
+.line {display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid var(--line);padding:8px 0}
+.result p {margin:12px 0}
+.result table {border-collapse:collapse;width:100%;font-size:14px}
+.result td,.result th {text-align:left;padding:3px 0}
+.result td:last-child,.result th:last-child {text-align:right}
+.result td:nth-child(2) {width:48%}
+.result i,.track {display:block;height:8px;border-radius:4px;background:var(--accent)}
+.result tr:not(.chosen) i {opacity:.55}
+.chosen {color:var(--accent);font-weight:bold}
+.track {position:relative;background:var(--line)}
+.track em {position:absolute;top:-4px;height:16px;width:2px;background:var(--ink)}
+.athlete {border-bottom:1px solid var(--line);padding:16px 0;margin-bottom:16px}
+@media(max-width:760px){
+  select {height:50px;font-size:14px}
+  .stock .field {padding-inline:8px}
+  .result table {font-size:12px}
+  .result td:nth-child(2) {width:38%}
+  #panels .presets {grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+}

@@ -6,6 +6,8 @@
   <title>LiftMate — Калькуляторы</title>
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="calculators.css">
+  <script src="calculations.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -29,15 +31,18 @@
     </div>
   </header>
   <main class="wrap">
+    <div class="units" role="group" aria-label="Единицы веса">
+      <button aria-pressed="true">кг</button><button aria-pressed="false">lb</button>
+    </div>
     <div id="panels"></div>
-    <noscript>Для просмотра примеров включите JavaScript.</noscript>
+    <noscript>Для расчётов включите JavaScript.</noscript>
   </main>
   <footer class="wrap"><svg aria-hidden="true"><use href="#shield"/></svg>Данные остаются в этой вкладке и удаляются при обновлении страницы</footer>
   <dialog aria-labelledby="guide">
-    <h2 id="guide">Как посмотреть примеры</h2>
-    <p>Выберите инструмент вверху. В каждом есть три готовых примера. Нажмите на один из них, чтобы подставить значения и увидеть результат.</p>
-    <p>Можно менять числа в полях и проверять ввод. Расчёты для произвольных значений пока в разработке.</p>
-    <p>«Сбросить» очищает поля текущего инструмента. Обновление страницы возвращает начальные примеры и тёмную тему.</p>
+    <h2 id="guide">Как пользоваться LiftMate</h2>
+    <p>Выберите инструмент и введите числа или нажмите на пример. Результат обновляется сразу. Для дробной части подходят точка и запятая.</p>
+    <p>Переключатель кг / lb пересчитывает вес во всех вкладках. 1 фунт равен 0,45359237 кг. Округление на экране не меняет исходные данные.</p>
+    <p>«Сбросить» очищает поля текущего инструмента. Пояснения к расчётам находятся под результатами.</p>
     <form method="dialog"><button>Понятно</button></form>
   </dialog>
 </body>
