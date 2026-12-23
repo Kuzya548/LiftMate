@@ -59,3 +59,7 @@
   .plate-ui .barbell { height:92px }
   .plate-ui .adjust { grid-template-columns:1fr 44px 66px 44px }
 }
+.plate-ui .stock-row > div { min-width:0 }
+.plate-ui .adjust span,.plate-ui .readout strong { overflow-wrap:anywhere }
+.plate-ui [role=alert]:not(:empty) { font-size:13px; color:var(--danger) }
+.plate-ui [aria-invalid=true] { border-color:var(--danger) }

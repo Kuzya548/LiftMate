@@ -55,7 +55,7 @@ async function scenario(browser,url,width,theme,engine) {
   await nav('strength');
   assert.equal(await field('strength').inputValue(),'90');
   await screenshot('strength');
-  for (const [i,expected] of ['1,20','0,75','1,50'].entries()) {
+  for (const [i,expected] of ['1,2 ×','0,75 ×','1,5 ×'].entries()) {
     await page.locator('#tool-strength .presets button').nth(i).click();
     assert.equal((await page.locator('#tool-strength strong').innerText()).trim(),expected);
   }
@@ -70,7 +70,9 @@ async function scenario(browser,url,width,theme,engine) {
   assert.equal(await el('left').locator('i').count(),2);
   assert.equal(await el('right').locator('i').count(),2);
   assert.equal(await field('strength').inputValue(),'70');
+  await click('save');
   await page.getByRole('button',{name:'Добавить пару 1,25 кг'}).click();
+  assert.match(await el('changes').innerText(),/Добавить — 1 × 1,25 кг/);
   await weight('72,5');
   assert.equal(await page.getByRole('button',{name:'Добавить пару 1,25 кг'}).isDisabled(),true);
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),true);
@@ -90,7 +92,13 @@ async function scenario(browser,url,width,theme,engine) {
   await weight(15);
   await el('target').fill('83,7419');
   await page.locator('.plate-ui button[type=submit]').click();
-  assert.match(await el('notice').innerText(),/нет автоподбора/);
+  await weight('82,5');
+  assert.match(await el('notice').innerText(),/не хватает/);
+  await page.locator('.units button').last().click();
+  assert.match(await el('weight').innerText(),/lb$/);
+  await page.locator('.units button').first().click();
+  await weight('82,5');
+  assert.equal(await el('target').inputValue(),'83,7419');
   assert.equal(page.url(),url+'#plates');
   const stores = await page.evaluate(async () => ({
     persistent:localStorage.length,session:sessionStorage.length,cookies:document.cookie,
@@ -99,7 +107,9 @@ async function scenario(browser,url,width,theme,engine) {
   }));
   assert.equal(stores.persistent+stores.session+stores.db,0);
   assert.equal(stores.cookies,'');
-  assert.equal(stores.cached.length,17);
+  for (const file of ['calculations.js','calculators.css','src/plate-ui.mjs']) {
+    assert.ok(stores.cached.includes(new URL(file,url).href));
+  }
   assert.ok(stores.cached.every(u => !u.includes('?') && !u.includes('7419')));
 
   assert.ok(requests.every(r => r.method === 'GET' && !r.body && stores.cached.includes(r.url)),
@@ -129,7 +139,11 @@ async function scenario(browser,url,width,theme,engine) {
   assert.equal(await reopened.locator('[data-part=weight]').innerText(),'90 кг');
   await reopened.locator('nav [href="#strength"]').click();
   await reopened.locator('#tool-strength .presets button').last().click();
-  assert.match(await reopened.locator('#tool-strength strong').innerText(),/1,50/);
+  assert.match(await reopened.locator('#tool-strength strong').innerText(),/1,5 ×/);
+  await reopened.locator('nav [href="#max"]').click();
+  await reopened.fill('#load','65');
+  await reopened.fill('#reps','6');
+  assert.equal(await reopened.locator('#tool-max strong').innerText(),'78 кг');
   await reopened.goto(new URL('/',url).href);
   await reopened.waitForSelector('#tool-max strong');
   assert.deepEqual(errors,[]);

@@ -1,37 +1,25 @@
-import nodeTest from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import {pathToFileURL} from 'node:url';
-import {existsSync} from 'node:fs';
-import {resolve} from 'node:path';
-import {totalKg as loadedWeight} from '../src/load.mjs';
-import {inventory,examplePlan} from '../src/examples.mjs';
+import {Lift} from '../calculations.js';
+import {totalKg as loadedWeight, pairChanges} from '../src/load.mjs';
+import {inventory} from '../src/examples.mjs';
 
-// Until the team's modules land, report the corresponding tests as skipped.
-const dir = process.env.LIFTMATE_MODULES || 'src';
-async function optional(name) {
-  const file = resolve(dir,name);
-  return existsSync(file) ? import(pathToFileURL(file)) : null;
-}
-const math = await optional('math.mjs');
-const plates = await optional('plates.mjs');
-const {check,format,fromKg,oneRepMax,parseNumber,repsAt,repTable,
-  strength,targetWeight,toKg} = math ?? {};
-const {changes,platePlan} = plates ?? {};
-const suite = (api,name) => (title,fn) => nodeTest(title,
-  {skip:api ? false : 'Ожидается ' + name},fn);
-const test = suite(math,'math.mjs');
-const plateTest = suite(plates,'plates.mjs');
+const {check,format,fromKg,parseNumber,strength,targetWeight,toKg,platePlan} = Lift;
+const formula = id => ['epley','brzycki','lander'].indexOf(id);
+const oneRepMax = (weight,n,id) => Lift.maximum(weight,n,formula(id));
+const repTable = (kg,id) => Lift.table(kg,formula(id));
+const repsAt = (kg,target,id) => Lift.repetitions(repTable(kg,id),target);
 
 const near = (a,b) => assert.ok(Math.abs(a-b) < 1e-8, `${a} vs ${b}`);
 const stock = (...rows) => rows.map(([kg,pieces]) => ({kg,pieces}));
 
-nodeTest('loads in the three interface examples match the displayed totals', () => {
+test('loads in the three interface examples match the displayed totals', () => {
   for (const [kg,bar,side] of [[85,20,32.5],[70,20,25],[95,15,40]]) {
-    const plan = examplePlan(kg,bar,inventory);
+    const plan = platePlan(kg,bar,inventory);
     near(loadedWeight(bar,inventory,plan.counts),kg);
     near(loadedWeight(0,inventory,plan.counts)/2,side);
   }
-  assert.equal(examplePlan(83,20,inventory),null);
+  assert.equal(platePlan(83,20,inventory).kg,82.5);
 });
 
 test('60 × 5: independent reference results', () => {
@@ -53,7 +41,7 @@ test('inverse and table for all supported repetitions', () => {
   }
   assert.equal(repsAt(70,61,'epley'),4);
   assert.equal(repsAt(70,1,'epley'),15);
-  assert.throws(() => repsAt(70,71,'epley'), RangeError);
+  assert.equal(repsAt(70,71,'epley'),0);
 });
 
 test('relative strength and goal', () => {
@@ -77,20 +65,21 @@ test('decimal separators, input bounds and invalid values', () => {
     assert.throws(() => parseNumber(s),RangeError);
   }
   for (const n of [0,-1,1.5,16,NaN,Infinity]) assert.throws(() => oneRepMax(10,n,'epley'));
-  assert.equal(check(0,0,30,true),0);
-  assert.equal(check(30,0,30,true),30);
+  assert.equal(check(0,0,20,true),0);
+  assert.equal(check(20,0,20,true),20);
   assert.equal(oneRepMax(0.01,1,'epley'),0.01);
   assert.throws(() => oneRepMax(2001,1,'epley'));
 });
 
-plateTest('32 kg needs two pairs of 3, not the available 5', () => {
+test('32 kg needs two pairs of 3, not the available 5', () => {
   const plan = platePlan(32,20,stock([5,2],[3,4]));
   assert.equal(plan.exact,true);
   assert.deepEqual(plan.counts,[0,2]);
-  assert.deepEqual(changes([1,0],plan.counts),[-1,2]);
+  assert.deepEqual(pairChanges(new Map([[5,1]]),new Map([[3,2]])),[[5,-1],[3,2]]);
+
 });
 
-plateTest('fewest pairs, fractional loads, odd and empty stock', () => {
+test('fewest pairs, fractional loads, odd and empty stock', () => {
   const weights = stock([2.5,3],[1.25,4]);
   assert.deepEqual(platePlan(25,20,weights).counts,[1,0]);
   assert.equal(platePlan(35,20,weights).kg,30);
@@ -100,10 +89,10 @@ plateTest('fewest pairs, fractional loads, odd and empty stock', () => {
   near(loadedWeight(20,weights,[1,1]),27.5);
   assert.throws(() => loadedWeight(20,weights,[2,0]));
   assert.throws(() => platePlan(30,20,stock([5,2.5])));
-  assert.throws(() => platePlan(30,20,stock([5,31])));
+  assert.throws(() => platePlan(30,20,stock([5,21])));
 });
 
-plateTest('optimality vs exhaustive search with independent ranking', () => {
+test('optimality vs exhaustive search with independent ranking', () => {
   const weights = stock([5,4],[4,6],[3,5],[1.25,2],[0.5,3]);
   const all = [];
   for (let a=0;a<=2;a++) for (let b=0;b<=3;b++) for (let c=0;c<=2;c++)
@@ -118,4 +107,12 @@ plateTest('optimality vs exhaustive search with independent ranking', () => {
     assert.equal(plan.pairs,best.pairs);
     near(loadedWeight(20,weights,plan.counts),best.kg);
   }
+});
+
+test('four 2.5 lb plates and a 45 lb bar make exactly 55 lb', () => {
+  const lb = n => toKg(n,'lb');
+  const plan = platePlan(lb(55),lb(45),stock([lb(2.5),4]));
+  assert.equal(plan.exact,true);
+  assert.deepEqual(plan.counts,[2]);
+  near(fromKg(plan.kg,'lb'),55);
 });

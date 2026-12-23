@@ -1,161 +1,242 @@
+import {Lift} from './calculations.js';
+import {inventory} from './src/examples.mjs';
 import {mountPlates} from './src/plate-ui.mjs';
-import {inventory, examplePlan} from './src/examples.mjs';
 import {connectCalculators} from './src/transfer.mjs';
 
-// Демонстрационные данные для макета. Бизнес-логику подключаем в #4–7.
-const tools = [
-  {
-    id: 'max', title: 'Максимум на раз', art: 'loaded',
-    intro: 'Оценка веса на одно повторение по результату рабочего подхода.',
-    fields: [['Рабочий вес', 'кг'], ['Повторения', 'раз']],
-    caption: 'Расчётный максимум', hint: 'Как оценить максимум',
-    detail: 'В примерах использована формула Эпли. Умножьте рабочий вес на количество повторений, разделите на 30 и прибавьте рабочий вес. Результат приблизительный.',
-    examples: [
-      {values: [60,5], answer:'70', note:'60 кг + (60 кг × 5 / 30) = 70 кг'},
-      {values: [80,3], answer:'88', note:'80 кг + (80 кг × 3 / 30) = 88 кг'},
-      {values: [90,8], answer:'114', note:'90 кг + (90 кг × 8 / 30) = 114 кг'}
-    ]
-  },
-  {
-    id: 'plates', title: 'Подбор блинов', art: 'set',
-    intro: 'Одинаковый набор блинов на каждую сторону грифа.',
-    fields: [['Общий вес', 'кг'], ['Вес грифа', 'кг']],
-    caption: 'На одну сторону', hint: 'Как собрать штангу',
-    detail: 'Из общего веса вычитают вес грифа, а остаток делят поровну между двумя сторонами. В примерах масса замков не учитывается.',
-    examples: [
-      {values:[85,20], answer:'32,5', note:'20 кг + 10 кг + 2,5 кг с каждой стороны'},
-      {values:[70,20], answer:'25', note:'20 кг + 5 кг с каждой стороны', art:'loaded'},
-      {values:[95,15], answer:'40', note:'20 кг + 15 кг + 5 кг с каждой стороны'}
-    ]
-  },
-  {
-    id:'strength', title:'Относительная сила', art:'strength',
-    intro:'Отношение поднятого веса к массе тела.',
-    fields:[['Поднятый вес','кг'],['Масса тела','кг']],
-    caption:'Коэффициент силы', hint:'Что значит коэффициент',
-    detail:'Поднятый вес делят на массу тела. Коэффициент 1 означает, что поднятый вес равен массе спортсмена. Сравнивайте результаты одного упражнения.',
-    examples:[
-      {values:[90,75], answer:'1,20', note:'90 кг / 75 кг = 1,20'},
-      {values:[60,80], answer:'0,75', note:'60 кг / 80 кг = 0,75'},
-      {values:[120,80], answer:'1,50', note:'120 кг / 80 кг = 1,50'}
-    ]
-  }
-];
+const $ = s => document.querySelector(s);
+const all = (root, s) => [...root.querySelectorAll(s)];
+let unit = 'кг';
+const fmt = Lift.format;
+const display = kg => Lift.fromKg(kg,unit);
+const weight = kg => fmt(display(kg),4) + ' ' + unit;
+const values = new WeakMap();
+const refresh = [];
 
-const $ = selector => document.querySelector(selector);
-const theme = $('#theme');
-theme.onclick = () => {
+$('#theme').onclick = () => {
   const light = document.body.classList.toggle('light');
-  theme.setAttribute('aria-pressed', String(light));
+  $('#theme').setAttribute('aria-pressed', light);
   $('#theme use').setAttribute('href', light ? '#moon' : '#sun');
 };
 $('#help').onclick = () => $('dialog').showModal();
 
+function field(id, label, kind = 'mass', initial = '') {
+  return `<label>${label}<span class="field"><input id="${id}" data-kind="${kind}"
+    inputmode="${['count','reps'].includes(kind) ? 'numeric' : 'decimal'}"
+    aria-describedby="${id}-error" value="${initial}">
+    ${kind === 'mass' ? '<span class="unit">кг</span>' : ''}</span>
+    <span role="alert" id="${id}-error"></span></label>`;
+}
+
+function select(id, label, options) {
+  return `<label>${label}<select id="${id}">${options.map(x => '<option>' + x + '</option>').join('')}</select></label>`;
+}
+
+function error(input, message) {
+  input.setAttribute('aria-invalid', Boolean(message));
+  $('#' + input.id + '-error').textContent = message;
+  return null;
+}
+
+function read(input) {
+  error(input, '');
+  const raw = input.value.trim().replace(',', '.');
+  const kind = input.dataset.kind;
+  let n;
+  try { n = Lift.parseNumber(raw); }
+  catch (err) { return error(input,err.message); }
+  if (kind === 'mass') {
+    const kg = values.get(input) ?? Lift.toKg(n,unit);
+    if (kg < 0.001 || kg > 2000) return error(input, 'От 0,001 до 2000 кг или эквивалент в lb.');
+    if (!values.has(input) && (raw.split('.')[1] || '').length > 8)
+      return error(input, 'До 8 знаков после запятой.');
+    values.set(input, kg);
+    return kg;
+  }
+  if (kind === 'ratio') {
+    if (n < 0.01 || n > 20) return error(input, 'Коэффициент от 0,01 до 20.');
+  } else {
+    const [min, max] = kind === 'count' ? [0, 20] : [1, 15];
+    if (!Number.isInteger(n) || n < min || n > max)
+      return error(input, 'Целое число от ' + min + ' до ' + max + '.');
+  }
+  return n;
+}
+
+function put(input, kg) {
+  values.set(input, kg);
+  input.value = fmt(display(kg), 8);
+}
+
+const exercises = ['Жим лёжа', 'Приседание', 'Становая тяга', 'Жим стоя'];
+const tools = [
+  {
+    id: 'max', title: 'Максимум на раз', intro: 'Оценка по рабочему подходу на 1–15 повторений.',
+    caption: 'Расчётный максимум', examples: [[60,5],[80,3],[90,8]],
+    fields: field('load','Рабочий вес') + field('reps','Повторения','reps') +
+      select('formula','Формула',Lift.formulas.map(f => f.name)) + field('trial','Вес для прогноза','mass',60),
+    detail: 'Для веса W и числа повторений n Эпли даёт W × (1 + n / 30), Бжицки — 36W / (37 − n), Лэндер — 100W / (101,3 − 2,67123n). При одном повторении берём фактический вес. Оценка приблизительная, особенно после 10 повторений. Таблица получена делением максимума на множитель выбранной формулы.',
+    render: renderMax
+  },
+  {
+    id: 'plates', title: 'Подбор блинов', intro: 'Симметричная загрузка с учётом доступных пар.',
+    caption: 'Общий вес штанги', examples: [[85,20],[70,20],[95,15]],
+    detail: 'Каждая пара добавляет два номинала. Непарный остаток не используется. Из точных вариантов выбираем минимум блинов. Если точной сборки нет, выбираем ближайший вес, при равном отклонении — меньший. Смена веса сравнивается с сохранённой сборкой.'
+  },
+  {
+    id: 'strength', title: 'Относительная сила', intro: 'Сравнение результатов в одном упражнении.',
+    caption: 'Коэффициент силы', examples: [[90,75],[60,80],[120,80]],
+    fields: field('lift','Поднятый вес') + field('body','Масса тела') +
+      select('exercise','Упражнение',exercises) + field('ratio','Цель','ratio','1,5') +
+      select('mode','Спортсмены',['Один','Двое']),
+    detail: 'Коэффициент равен поднятому весу, делённому на массу тела. Для расчёта цели умножаем массу тела на нужный коэффициент. Выбранное упражнение и цель общие для обоих спортсменов.',
+    render: renderStrength
+  }
+];
+
+function renderMax(v, max) {
+  const index = $('#formula').selectedIndex;
+  const results = Lift.formulas.map((f,i) => Lift.maximum(v.load,v.reps,i));
+  const rows = Lift.table(max,index);
+  const reps = Lift.repetitions(rows,v.trial);
+  const estimate = !reps ? 'выше расчётного максимума' : reps === 15 ? '15 или более' : reps;
+  return `<strong>${weight(max)}</strong>
+    ${Lift.formulas.map((f,i) => `<div class="line"><span>${f.name}</span><b>${weight(results[i])}</b></div>`).join('')}
+    <p>Прогноз повторений с весом ${weight(v.trial)} — <b>${estimate}</b>.</p>
+    <p class="note">Берём наибольшее целое число повторений, при котором вес ещё доступен по формуле. Прогноз приблизительный, особенно после 10 повторений.</p>
+    <table><thead><tr><th>Повторы</th><th>${Lift.formulas[index].name}</th><th>Вес, ${unit}</th></tr></thead>
+    <tbody>${rows.map((n,i) => `<tr class="${i+1 === v.reps ? 'chosen' : ''}"><td>${i+1}</td><td><i style="width:${100*n/max}%"></i></td><td>${fmt(display(n))}</td></tr>`).join('')}</tbody></table>`;
+}
+
+function renderStrength(v) {
+  const people = [[v.lift,v.body]];
+  if (v.body2) people.push([v.lift2,v.body2]);
+  const ratios = people.map(([lift,mass]) => Lift.strength(lift,mass));
+  const top = Math.max(v.ratio,...ratios);
+  let html = '<p>' + $('#exercise').value + '</p>';
+  people.forEach(([lift,mass],i) => {
+    html += `<div class="athlete">Спортсмен ${i+1}<strong>${fmt(ratios[i],4)} ×</strong>
+      <div class="track"><i style="width:${100*ratios[i]/top}%"></i><em style="left:${100*v.ratio/top}%"></em></div>
+      <p>${weight(lift)} / ${weight(mass)}</p>
+      <p>Для цели ×${fmt(v.ratio,6)} нужно <b>${weight(Lift.targetWeight(mass,v.ratio))}</b></p></div>`;
+  });
+  if (people.length === 2) {
+    const diff = ratios[0] - ratios[1];
+    html += Math.abs(diff) < 1e-9 ? 'Коэффициенты равны.' :
+      'Выше коэффициент у спортсмена ' + (diff > 0 ? 1 : 2) + '. Разница — ' + fmt(Math.abs(diff),6);
+  }
+  return html;
+}
+
 function setup(tool) {
   const section = document.createElement('section');
   section.id = 'tool-' + tool.id;
-  section.hidden = true;
-  const presetLabel = ([a,b]) => tool.id === 'plates' ? a + ' кг' :
-    a + ' ' + (tool.id === 'max' ? '×' : '/') + ' ' + b;
-  section.innerHTML = `
-    <h1>${tool.title}</h1>
-    <p class="lead">${tool.intro}</p>
-    <div class="bench">
-      <form novalidate autocomplete="off">
-        <div class="row"><h2>Исходные данные</h2>
-          <button type="reset"><svg aria-hidden="true"><use href="#reset"/></svg>Сбросить</button>
-        </div>
-        <div class="fields">
-          ${tool.fields.map(([label,unit], i) => `
-            <label>${label}
-              <span class="field"><input aria-describedby="error-${tool.id}"
-                inputmode="${unit === 'раз' ? 'numeric' : 'decimal'}"
-                placeholder="${tool.examples[0].values[i]}" type="text">${unit}</span>
-            </label>`).join('')}
-        </div>
-        <div role="alert" id="error-${tool.id}"></div>
-        <fieldset><legend>Готовые примеры</legend>
-          <div class="presets">${tool.examples.map(item =>
-            `<button type="button">${presetLabel(item.values)}</button>`).join('')}</div>
-        </fieldset>
-        <p class="demo">В демоверсии результат доступен только для готовых примеров.</p>
-      </form>
-      <div class="result">
-        <h2>${tool.caption}</h2>
-        <div role="status" aria-atomic="true"></div>
-        <img src="assets/${tool.art}.svg" alt="">
-      </div>
-    </div>
-    <details><summary>${tool.hint}</summary><p>${tool.detail}</p></details>`;
+  section.innerHTML = `<h1>${tool.title}</h1><p class="lead">${tool.intro}</p>
+    <div class="bench"></div>
+    <details><summary>Как считается результат</summary><p>${tool.detail}</p></details>`;
   $('#panels').append(section);
+  const bench = section.querySelector('.bench');
   if (tool.id === 'plates') {
-    return mountPlates(section.querySelector('.bench'), {
-      inventory, platePlan:examplePlan, examples:tool.examples
+    const widget = mountPlates(bench, {
+      inventory, examples:tool.examples, platePlan:Lift.platePlan,
+      read, put, error, weight, currentUnit:() => unit, invalidate:input => values.delete(input)
     });
+    refresh.push(widget.refresh);
+    return widget;
   }
-  const form = section.querySelector('form');
-  const inputs = [...form.querySelectorAll('input')];
-  const buttons = [...form.querySelectorAll('.presets button')];
-  const error = form.querySelector('[role=alert]');
-  const status = section.querySelector('[role=status]');
-  const art = section.querySelector('img');
+  const maximum = tool.id === 'max';
   let resultKg = null;
-  if (tool.id === 'max') {
-    status.insertAdjacentHTML('afterend', `<div class="handoff">
-      <button id="send-plates" type="button">В подбор блинов</button>
-      <button id="send-strength" type="button">В относительную силу</button>
-    </div>`);
-  }
-
-  function update(checkEmpty = false) {
-    const values = inputs.map(el => el.value.trim().replace(',', '.'));
-    const issue = values.findIndex((v,i) => {
-      if (!v) return checkEmpty;
-      return !/^\d+(?:\.\d+)?$/.test(v) || !Number.isFinite(+v) || +v <= 0 ||
-        (tool.fields[i][1] === 'раз' && !Number.isInteger(+v));
-    });
-    inputs.forEach((el,i) => el.setAttribute('aria-invalid', String(issue === i)));
-    error.textContent = issue < 0 ? '' : tool.fields[issue][1] === 'раз'
-      ? 'Введите целое число повторений больше нуля.' : 'Введите вес больше нуля.';
-    const match = issue < 0 && tool.examples.find(item =>
-      item.values.every((v,i) => v === Number(values[i])));
-    buttons.forEach((btn,i) => btn.setAttribute('aria-pressed', String(tool.examples[i] === match)));
-    const unit = tool.id === 'strength' ? '' : 'кг';
-    status.innerHTML = match
-      ? `<strong>${match.answer} <small>${unit}</small></strong><p>${match.note}</p>`
-      : '<strong>—</strong><p>Выберите готовый пример.</p>';
-    art.src = 'assets/' + (match?.art || tool.art) + '.svg';
-    art.hidden = !match;
-    if (tool.id === 'max') {
-      resultKg = match ? Number(match.answer.replace(',', '.')) : null;
-      $('#send-plates').disabled = $('#send-strength').disabled = !resultKg;
+  bench.innerHTML = `<form novalidate autocomplete="off">
+    <div class="row"><h2>Исходные данные</h2><button type="reset"><svg aria-hidden="true"><use href="#reset"/></svg>Сбросить</button></div>
+    <div class="fields">${tool.fields}</div>
+    ${maximum ? '' : '<div class="fields" id="second" hidden>'+field('lift2','Вес второго','mass',100)+field('body2','Масса тела второго','mass',80)+'</div>'}
+    <fieldset><legend>Готовые примеры</legend><div class="presets"></div></fieldset></form>
+    <div class="result"><h2>${tool.caption}</h2><div role="status" aria-atomic="true"></div>
+      ${maximum ? `<div class="handoff">
+        <button id="send-plates" type="button">В подбор блинов</button>
+        <button id="send-strength" type="button">В относительную силу</button>
+      </div>` : ''}
+    </div>`;
+  const form = section.querySelector('form');
+  const status = section.querySelector('[role=status]');
+  const inputs = all(form,'input');
+  for (const input of inputs) if (input.dataset.kind === 'mass' && input.value) put(input,Number(input.value));
+  function update() {
+    if (!maximum) $('#second').hidden = !$('#mode').selectedIndex;
+    const data = {};
+    for (const input of inputs) {
+      if (input.closest('[hidden].fields')) { error(input,''); continue; }
+      data[input.id] = read(input);
     }
+    const invalid = Object.values(data).includes(null);
+    if (maximum) {
+      resultKg = invalid ? null : Lift.maximum(data.load,data.reps,$('#formula').selectedIndex);
+      $('#send-plates').disabled = $('#send-strength').disabled = invalid;
+    }
+    status.innerHTML = invalid ? '<p>Исправьте отмеченные поля.</p>' : tool.render(data,resultKg);
+    all(form,'.presets button').forEach((btn,i) => {
+      const [a,b] = tool.examples[i];
+      btn.textContent = fmt(display(a)) + (tool.id === 'max' ? ' × ' + b : ' / ' + fmt(display(b)));
+      btn.setAttribute('aria-pressed', !invalid && data[inputs[0].id] === a && data[inputs[1].id] === b);
+    });
   }
-  buttons.forEach((button,index) => {
+  for (const [a,b] of tool.examples) {
+    const button = document.createElement('button');
+    button.type = 'button';
     button.onclick = () => {
-      inputs.forEach((el,i) => { el.value = String(tool.examples[index].values[i]); });
+      put(inputs[0],a);
+      if (maximum) {
+        inputs[1].value = String(b);
+        put($('#trial'),a);
+      } else {
+        put(inputs[1],b);
+        $('#ratio').value = '1,5';
+      }
       update();
     };
-  });
-  form.oninput = () => update();
-  form.onsubmit = event => { event.preventDefault(); update(true); };
-  form.onreset = event => {
-    event.preventDefault();
-    inputs.forEach(el => { el.value = ''; });
+    form.querySelector('.presets').append(button);
+  }
+  form.oninput = e => { values.delete(e.target); update(); };
+  form.onsubmit = e => { e.preventDefault(); update(); };
+  form.onreset = e => {
+    e.preventDefault();
+    for (const input of inputs) {
+      values.delete(input);
+      input.value = '';
+      error(input,'');
+    }
+    for (const select of all(form,'select')) select.selectedIndex = 0;
     update();
+    for (const input of inputs) error(input,'');
+    status.textContent = 'Заполните поля или выберите пример.';
     inputs[0].focus();
   };
-  buttons[0].click();
+  refresh.push(update);
+  form.querySelector('.presets button').click();
   return {
     getResultKg:() => resultKg,
     setLiftKg(kg) {
-      inputs[0].value = String(kg).replace('.', ',');
+      put(inputs[0],kg);
       update();
+      inputs[0].focus();
     },
-    reset() { form.reset(); }
+    reset:() => form.reset()
   };
 }
 
+const widgets = Object.fromEntries(tools.map(tool => [tool.id,setup(tool)]));
+for (const button of all(document,'.units button')) {
+  button.onclick = () => {
+    if (unit === button.textContent) return;
+    unit = button.textContent;
+    for (const b of all(document,'.units button')) b.setAttribute('aria-pressed', b === button);
+    for (const label of all(document,'.unit')) label.textContent = unit;
+    for (const input of all(document,'input[data-kind=mass]')) {
+      if (values.has(input)) put(input,values.get(input));
+      else if (input.value.trim()) input.value = '';
+    }
+    refresh.forEach(update => update());
+  };
+}
 function route() {
   const active = tools.find(t => '#' + t.id === location.hash) || tools[0];
   for (const t of tools) {
@@ -164,7 +245,6 @@ function route() {
   }
   document.title = 'LiftMate — ' + active.title;
 }
-const widgets = Object.fromEntries(tools.map(tool => [tool.id,setup(tool)]));
 connectCalculators({
   max:widgets.max,
   plates:{
@@ -176,7 +256,6 @@ connectCalculators({
       location.hash = 'strength';
       route();
       widgets.strength.setLiftKg(kg);
-      $('#tool-strength input').focus();
     },
     reset:widgets.strength.reset
   },

@@ -38,6 +38,9 @@ function worker() {
 test('cache includes only existing local files, scoped to the app',async () => {
   const sw = worker();
   await sw.run('install');
+  for (const file of ['calculations.js','calculators.css','src/plate-ui.mjs','src/transfer.mjs']) {
+    assert.ok(sw.files.includes(scope+file),file);
+  }
   for (const url of sw.files) {
     assert.ok(url.startsWith(scope));
     assert.equal(new URL(url).search,'');

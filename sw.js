@@ -1,9 +1,9 @@
 // Increment on each release, including changes to imported modules.
 const prefix = 'liftmate:' + self.registration.scope + ':';
-const version = prefix + '3';
+const version = prefix + '4';
 const assets = [
   'index.html', 'manifest.webmanifest', 'icons/calculator-192.png', 'icons/calculator-512.png',
-  'app.js', 'style.css', 'src/plate-ui.css', 'src/plate-ui.mjs', 'src/load.mjs',
+  'app.js', 'calculations.js', 'calculators.css', 'style.css', 'src/plate-ui.css', 'src/plate-ui.mjs', 'src/load.mjs',
   'src/transfer.mjs', 'src/examples.mjs', 'assets/loaded.svg', 'assets/mark.svg',
   'assets/max.svg', 'assets/plates.svg', 'assets/set.svg', 'assets/strength.svg'
 ].map(path => new URL(path, self.registration.scope).href);

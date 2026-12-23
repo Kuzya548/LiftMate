@@ -17,3 +17,10 @@ export function changePair(stock, counts, index, step) {
   totalKg(0,stock,result);
   return result;
 }
+
+// Compare by mass, even when rows were reordered or removed.
+export function pairChanges(previous,current) {
+  const masses = new Set([...previous.keys(),...current.keys()]);
+  return [...masses].sort((a,b) => b-a).map(mass =>
+    [mass,(current.get(mass) || 0) - (previous.get(mass) || 0)]);
+}
