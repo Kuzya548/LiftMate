@@ -1,4 +1,4 @@
-const Lift = (() => {
+export const Lift = (() => {
   const pound = 0.45359237;
   const formulas = [
     {name: 'Эпли', factor: n => 1 + n / 30},
@@ -7,6 +7,8 @@ const Lift = (() => {
   ];
 
   function maximum(weight, reps, index) {
+    check(reps,1,15,true);
+    check(weight,0.001,2000);
     return reps === 1 ? weight : weight * formulas[index].factor(reps);
   }
 
@@ -37,7 +39,9 @@ const Lift = (() => {
   }
 
   function plates(target, bar, inventory) {
-    const scale = 1e8;
+    // Keep pair weights integral without rounding fractional pounds to 8 places.
+    // 8 denominations × 20 discs × 2000 kg × 10^10 stays below 2^53.
+    const scale = 1e10;
     const stock = inventory.map(p => ({mass: Math.round(p.mass * scale), count: p.count}));
     const split = Math.floor(stock.length / 2);
     const left = combinations(stock.slice(0, split));
@@ -65,8 +69,43 @@ const Lift = (() => {
         }
       }
     }
-    return {weight: bar + best.added / scale, pairs: best.pairs, exact: best.distance <= 1};
+    return {weight: bar + best.added / scale, pairs: best.pairs, exact: best.distance <= 100};
   }
 
-  return {pound, formulas, maximum, table, repetitions, plates};
+  function platePlan(target,bar,stock) {
+    check(stock.length,0,8,true);
+    const plan = plates(target,bar,stock.map(({kg,pieces}) => ({
+      mass:check(kg,0.001,2000), count:check(pieces,0,20,true)
+    })));
+    return {kg:plan.weight, counts:plan.pairs, exact:plan.exact,
+      pairs:plan.pairs.reduce((n,value) => n + value,0)};
+  }
+
+  function check(n,min,max,integer = false) {
+    if (!Number.isFinite(n) || n < min || n > max || (integer && !Number.isInteger(n)))
+      throw new RangeError('Число вне допустимого диапазона.');
+    return n;
+  }
+
+  function parseNumber(text) {
+    const raw = text.trim().replace(',','.');
+    if (!raw) throw new RangeError('Заполните поле.');
+    if (!/^-?(?:\d+|\d*\.\d+)$/.test(raw) || !Number.isFinite(Number(raw)))
+      throw new RangeError('Введите число, например 2,5.');
+    return Number(raw);
+  }
+
+  function strength(lift,mass) {
+    return lift / check(mass,0.001,2000);
+  }
+
+  function targetWeight(mass,ratio) {
+    return mass * check(ratio,0.01,20);
+  }
+
+  const format = (n,digits=2) => n.toLocaleString('ru-RU',{maximumFractionDigits:digits,useGrouping:false});
+  const toKg = (n,unit) => unit === 'lb' ? n*pound : n;
+  const fromKg = (kg,unit) => unit === 'lb' ? kg/pound : kg;
+  return {pound, formulas, maximum, table, repetitions, plates, platePlan,
+    check, parseNumber, strength, targetWeight, format, toKg, fromKg};
 })();

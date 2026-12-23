@@ -69,6 +69,15 @@ summary:after { content:""; width:9px; height:9px; border:solid currentColor; bo
 details[open] summary:after { transform:rotate(225deg) }
 details p { padding-bottom:24px; max-width:75ch }
 footer { padding:24px 0; font-size:13px }
+.handoff { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px }
+.handoff button,#reset-all { border:1px solid var(--line); color:var(--ink) }
+.handoff button:disabled { opacity:.45; cursor:default }
+#reset-all { margin-left:auto; flex:none }
+@media (max-width:760px) {
+  footer { display:grid; grid-template-columns:auto 1fr }
+  #reset-all { grid-column:1 / -1; margin:4px 0 0 }
+  .handoff button { flex:1 1 155px }
+}
 dialog { width:min(92%,480px); color:var(--ink); background:var(--surface) }
 dialog::backdrop { background:#080909aa }
 dialog p { margin:16px 0 }

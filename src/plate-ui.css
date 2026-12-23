@@ -1,0 +1,65 @@
+.plate-ui h3 { font-size:16px; margin:20px 0 10px }
+.plate-ui p { font-size:14px; color:var(--muted); margin:12px 0 0 }
+.plate-ui :is(select,input,button) {
+  font: inherit; color: var(--ink); min-width: 0; min-height: 44px;
+  max-width: 100%; background: var(--surface); padding: 8px 12px;
+  border-radius: 9px; border: 1px solid var(--line);
+}
+.plate-ui input { width:100%; height:44px }
+.plate-ui button { cursor:pointer; font-size:14px; font-weight:500; color:var(--ink) }
+.plate-ui button:disabled { opacity:.4; cursor:default }
+.plate-ui button:enabled:hover { background:var(--bg); border-color:var(--accent) }
+.plate-ui :focus-visible { outline:3px solid var(--accent); outline-offset:2px }
+.plate-ui label { display:grid; gap:6px; font-size:14px; color:var(--muted); min-width:0 }
+.plate-ui label :is(input,select) { font-size:16px }
+.plate-ui .fields, .plate-ui .stock-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+.plate-ui .stock-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) 44px; margin-bottom:8px }
+.plate-ui .captions { color:var(--muted); font-size:14px }
+.plate-ui .primary { color:var(--surface); background:var(--accent); width:100%; margin-top:14px; border:none }
+.plate-ui .primary:enabled:hover { background:var(--accent); filter:brightness(.92) }
+.plate-ui [data-part=add] { width:100%; margin-top:4px }
+.plate-ui .readout { text-align:center; font-size:14px; color:var(--muted) }
+.plate-ui .readout strong { display:block; font-size:clamp(38px,5vw,58px); letter-spacing:-.04em; color:var(--accent); line-height:1.2 }
+.plate-ui .readout strong span { font-size:.55em; letter-spacing:0 }
+.plate-ui [data-part=notice] { color:var(--accent); font-weight:600; margin-top:5px }
+.plate-ui .barbell { display:flex; align-items:center; position:relative; height:120px; margin:15px 0 }
+.plate-ui .sleeve { display:flex; align-items:center; width:33%; height:100%; position:relative; padding-right:4px }
+.plate-ui .sleeve:first-child { transform:scaleX(-1) }
+.plate-ui .shaft,.plate-ui .sleeve::before,.plate-ui .sleeve::after {
+  background:linear-gradient(#68798e,#cbd5df 25%,#99a9b8 50%,#566579 80%,#788b9f);
+  border-radius:2px;
+}
+.plate-ui .shaft { width:34%; height:10px }
+.plate-ui .sleeve::before { content:''; position:absolute; width:100%; height:17px }
+.plate-ui .sleeve::after { content:''; position:absolute; left:-6px; width:6px; height:32px }
+.plate-ui .blue { --paint:#3567d7 }
+.plate-ui .red { --paint:#d84d4d }
+.plate-ui .gold { --paint:#dc931d }
+.plate-ui .green { --paint:#149176 }
+.plate-ui .grey { --paint:#8593a6 }
+.plate-ui i { display:inline-block; background:var(--paint); width:11px; height:11px; border-radius:50%; margin-right:8px }
+.plate-ui .sleeve i {
+  position:relative; width:clamp(13px,3vw,26px); border-radius:5px; margin:0;
+  background:linear-gradient(90deg,#0002,transparent 30%,#fff2 65%,#0002),var(--paint);
+  box-shadow:inset 0 0 0 1px #0002,inset 0 4px #fff3,inset 0 -4px #0002;
+}
+.plate-ui [data-part=list] { display:flex; flex-wrap:wrap; gap:8px; color:var(--muted); min-height:34px }
+.plate-ui .disc { font-weight:600; font-size:15px; border-radius:8px; background:var(--bg); padding:6px 12px; color:var(--ink) }
+.plate-ui .adjust { display:grid; grid-template-columns:1fr 44px 78px 44px; align-items:center; text-align:center; margin-top:7px }
+.plate-ui .adjust span:first-child { text-align:left; font-weight:600 }
+.plate-ui .adjust span:nth-child(3) { font-size:14px; color:var(--muted) }
+.plate-ui :is(.stock-row,.adjust) button { font-size:20px; line-height:1 }
+.plate-ui .assembly { background:var(--surface) }
+.plate-ui input:focus-visible { box-shadow:0 0 0 2px var(--accent) }
+.plate-ui .row button { border:none; color:var(--muted); background:none }
+.plate-ui .presets button { padding:0 4px }
+@media (max-width:760px) {
+  .plate-ui .equipment { padding:0; border:none }
+  .plate-ui .assembly { padding:16px }
+  .plate-ui .barbell { height:92px }
+  .plate-ui .adjust { grid-template-columns:1fr 44px 66px 44px }
+}
+.plate-ui .stock-row > div { min-width:0 }
+.plate-ui .adjust span,.plate-ui .readout strong { overflow-wrap:anywhere }
+.plate-ui [role=alert]:not(:empty) { font-size:13px; color:var(--danger) }
+.plate-ui [aria-invalid=true] { border-color:var(--danger) }

@@ -5,10 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>LiftMate — Калькуляторы</title>
   <link rel="icon" href="assets/mark.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#111214">
+  <link rel="apple-touch-icon" href="icons/calculator-192.png">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="calculators.css">
-  <script src="calculations.js" defer></script>
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="src/plate-ui.css">
+  <script type="module" src="app.js"></script>
 </head>
 <body>
   <svg width="0" height="0" aria-hidden="true" style="position:absolute">
@@ -37,12 +40,15 @@
     <div id="panels"></div>
     <noscript>Для расчётов включите JavaScript.</noscript>
   </main>
-  <footer class="wrap"><svg aria-hidden="true"><use href="#shield"/></svg>Данные остаются в этой вкладке и удаляются при обновлении страницы</footer>
+  <footer class="wrap"><svg aria-hidden="true"><use href="#shield"/></svg>Данные остаются в этой вкладке и удаляются при обновлении страницы
+    <button id="reset-all" type="button">Сбросить всё</button>
+  </footer>
   <dialog aria-labelledby="guide">
     <h2 id="guide">Как пользоваться LiftMate</h2>
     <p>Выберите инструмент и введите числа или нажмите на пример. Результат обновляется сразу. Для дробной части подходят точка и запятая.</p>
     <p>Переключатель кг / lb пересчитывает вес во всех вкладках. 1 фунт равен 0,45359237 кг. Округление на экране не меняет исходные данные.</p>
     <p>«Сбросить» очищает поля текущего инструмента. Пояснения к расчётам находятся под результатами.</p>
+    <p>Под оценкой максимума можно передать вес в другой инструмент. Кнопки «+» и «−» меняют загрузку штанги сразу с двух сторон. «Сбросить всё» очищает расчёты и восстанавливает стандартное оборудование.</p>
     <form method="dialog"><button>Понятно</button></form>
   </dialog>
 </body>
