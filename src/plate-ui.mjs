@@ -2,8 +2,7 @@ import {totalKg, changePair, pairChanges} from './load.mjs';
 
 const shade = kg => kg >= 20 ? 'blue' : kg >= 10 ? 'gold' : kg >= 5 ? 'green' : kg >= 2 ? 'red' : 'grey';
 
-// platePlan(targetKg, barKg, [{kg,pieces}]) -> {counts: number[]} | null
-export function mountPlates(root,{inventory, platePlan, initialBar = 20, examples = [],
+export function mountPlates(root,{inventory, solver, initialBar = 20, examples = [],
   read, put, error, weight, currentUnit, invalidate}) {
   const find = name => root.querySelector('[data-part="'+name+'"]');
   root.classList.add('plate-ui');
@@ -17,7 +16,8 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
           <label>Цель, <span class="unit">кг</span><input data-part="target" inputmode="decimal" placeholder="Например, 70" required></label>
           <label>Гриф, <span class="unit">кг</span><input data-part="bar" inputmode="decimal" required></label>
         </div>
-        <button type="submit" class="primary">Подобрать блины</button>
+        <button type="submit" data-part="solve" class="primary" disabled>Подобрать блины</button>
+        <p data-part="solver-status" role="status">Загружаем автоподбор…</p>
       </form>
       <p>Примеры со стандартным набором</p>
       <div class="presets" data-part="examples"></div>
@@ -53,6 +53,9 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
   const rows = find('stock');
   find('inventory').open = matchMedia('(min-width: 761px)').matches;
   let counts = [];
+  let platePlan;
+  let pendingPlan = false;
+  const solverStatus = find('solver-status');
   let targetKg = null;
   let saved = new Map();
   let serial = 0;
@@ -136,6 +139,7 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
   }
 
   function restart() {
+    pendingPlan = false;
     counts = Array(rows.childElementCount).fill(0);
     render();
   }
@@ -181,6 +185,10 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
     targetKg = read(targetInput);
     const state = equipment();
     if (!state || targetKg === null) return restart();
+    if (!platePlan) {
+      pendingPlan = true;
+      return render(state);
+    }
     counts = platePlan(targetKg,state.bar,state.stock).counts;
     render(state);
   }
@@ -191,6 +199,7 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
     runPlan();
   };
   targetInput.oninput = () => {
+    pendingPlan = false;
     targetKg = read(targetInput);
     render();
   };
@@ -204,6 +213,7 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
     const {index,step} = button.dataset;
+    pendingPlan = false;
     counts = changePair(equipment().stock,counts,Number(index),Number(step));
     render();
     const buttons = [...find('pairs').querySelectorAll('[data-index="'+index+'"]')];
@@ -223,6 +233,18 @@ export function mountPlates(root,{inventory, platePlan, initialBar = 20, example
     };
     find('examples').append(button);
   }
+  // Don't overwrite manual edits or a reset made while the binary was loading.
+  solver.then(plan => {
+    platePlan = plan;
+    solverStatus.hidden = true;
+    find('solve').disabled = false;
+    if (pendingPlan) {
+      pendingPlan = false;
+      runPlan();
+    }
+  }, () => {
+    solverStatus.textContent = 'Автоподбор недоступен. Соберите штангу вручную или обновите страницу.';
+  });
   if (examples.length) find('examples').firstElementChild.click();
   else reset();
   return {

@@ -1,10 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {createPlateSolver} from '../src/plate-solver.mjs';
 import {Lift} from '../calculations.js';
 import {totalKg as loadedWeight, pairChanges} from '../src/load.mjs';
 import {inventory} from '../src/examples.mjs';
 
-const {check,format,fromKg,parseNumber,strength,targetWeight,toKg,platePlan} = Lift;
+const {check,format,fromKg,parseNumber,strength,targetWeight,toKg} = Lift;
+const bytes = await readFile(new URL('../src/plates.wasm',import.meta.url));
+const platePlan = await createPlateSolver(bytes);
 const formula = id => ['epley','brzycki','lander'].indexOf(id);
 const oneRepMax = (weight,n,id) => Lift.maximum(weight,n,formula(id));
 const repTable = (kg,id) => Lift.table(kg,formula(id));
@@ -104,6 +108,8 @@ test('optimality vs exhaustive search with independent ranking', () => {
       || a.kg-b.kg || a.pairs-b.pairs)[0];
     const plan = platePlan(target,20,weights);
     assert.equal(plan.kg,best.kg);
+    assert.equal(plan.exact,target === best.kg);
+    assert.equal(plan.counts.reduce((a,b) => a+b,0),plan.pairs);
     assert.equal(plan.pairs,best.pairs);
     near(loadedWeight(20,weights,plan.counts),best.kg);
   }
@@ -115,4 +121,28 @@ test('four 2.5 lb plates and a 45 lb bar make exactly 55 lb', () => {
   assert.equal(plan.exact,true);
   assert.deepEqual(plan.counts,[2]);
   near(fromKg(plan.kg,'lb'),55);
+});
+
+test('WASM maximum inventory, reversed order, and independent results', () => {
+  const full = Array.from({length:8},(_,i) => ({kg:i+1,pieces:20}));
+  const first = platePlan(740,20,full);
+  assert.equal(first.pairs,80);
+  assert.equal(first.exact,true);
+  assert.deepEqual(platePlan(32,20,stock([3,4],[5,2])).counts,[2,0]);
+  assert.deepEqual(platePlan(20,20,[]).counts,[]);
+  assert.deepEqual(first.counts,Array(8).fill(10));
+  assert.throws(() => platePlan(80,20,[...full,{kg:9,pieces:2}]),RangeError);
+  for (const n of [0,NaN,Infinity,-1,2001]) {
+    assert.throws(() => platePlan(n,20,[]),RangeError);
+    assert.throws(() => platePlan(80,n,[]),RangeError);
+    assert.throws(() => platePlan(80,20,stock([n,2])),RangeError);
+  }
+  for (const pieces of [-1,0.5,NaN,21]) {
+    assert.throws(() => platePlan(80,20,stock([5,pieces])),RangeError);
+  }
+  assert.deepEqual(platePlan(30,20,stock([5,2])).counts,[1]);
+});
+
+test('missing or invalid WASM cannot silently fall back to JavaScript', async () => {
+  await assert.rejects(createPlateSolver(new Uint8Array([0,1])),WebAssembly.CompileError);
 });

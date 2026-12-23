@@ -4,6 +4,7 @@ const path = require('node:path');
 const types = {
   '.html':'text/html; charset=utf-8','.css':'text/css',
   '.mjs':'text/javascript','.js':'text/javascript',
+  '.wasm':'application/wasm',
   '.png':'image/png','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'
 };
 
