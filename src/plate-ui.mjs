@@ -117,7 +117,6 @@ export function mountPlates(root,{inventory, solver, initialBar = 20, examples =
     const sorted = stock.map((s,i) => ({...s,i})).sort((a,b) => b.kg-a.kg);
     const loaded = sorted.filter(s => counts[s.i]);
     const discs = loaded.map(({kg,i}) => {
-      // Group very large inventories visually. Exact counts remain in the list.
       const size = Math.min(100,30 + Math.sqrt(kg)*15);
       return `<i class="${shade(kg)}" style="height:${size}%"></i>`.repeat(Math.min(30,counts[i]));
     }).join('');
@@ -233,7 +232,6 @@ export function mountPlates(root,{inventory, solver, initialBar = 20, examples =
     };
     find('examples').append(button);
   }
-  // Don't overwrite manual edits or a reset made while the binary was loading.
   solver.then(plan => {
     platePlan = plan;
     solverStatus.hidden = true;

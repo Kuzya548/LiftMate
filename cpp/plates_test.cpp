@@ -5,7 +5,6 @@
 #include <tuple>
 
 using namespace liftmate;
-// Independent exhaustive reference for the same 300 targets as the WASM suite.
 static void compareWithEnumeration() {
     const Stock stock[] = {{5,4},{4,6},{3,5},{1.25,2},{0.5,3}};
     for (double goal = 15; goal < 90; goal += 0.25) {

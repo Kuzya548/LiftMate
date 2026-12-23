@@ -2,8 +2,6 @@
 
 using namespace liftmate;
 
-// One synchronous call per instance. JS writes [kg, pieces] pairs, then
-// copies [kg, exact, pairs, ...counts] out of the same fixed-size buffer.
 static double buffer[2 * maxKinds];
 static_assert(3 + maxKinds <= 2 * maxKinds);
 

@@ -1,4 +1,3 @@
-// A count is the number of discs on ONE side, pieces is total inventory.
 export function totalKg(bar, stock, counts) {
   if (counts.length !== stock.length) throw new RangeError('Размер сборки не совпадает с инвентарём.');
   return stock.reduce((total, {kg,pieces}, i) => {
@@ -18,7 +17,6 @@ export function changePair(stock, counts, index, step) {
   return result;
 }
 
-// Compare by mass, even when rows were reordered or removed.
 export function pairChanges(previous,current) {
   const masses = new Set([...previous.keys(),...current.keys()]);
   return [...masses].sort((a,b) => b-a).map(mass =>

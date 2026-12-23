@@ -3,12 +3,10 @@
 
 namespace liftmate {
 namespace {
-// 8 * 20 * 2000 * 10^12 fits in int64_t. Integer sums preserve fractional
-// plates converted from pounds even when many copies are used together.
 using Mass = int64_t;
 constexpr Mass scale = 1000000000000LL;
-constexpr Mass tolerance = scale / 100000000; // 1e-8 kg
-constexpr int capacity = 11 * 11 * 11 * 11; // 0..10 pairs for up to four kinds
+constexpr Mass tolerance = scale / 100000000;
+constexpr int capacity = 11 * 11 * 11 * 11;
 static_assert(maxKinds == 8 && maxPieces == 20);
 
 bool valid(double kg) { return kg >= 0.001 && kg <= 2000; }
@@ -17,20 +15,16 @@ Mass units(double kg) { return static_cast<Mass>(kg * scale + 0.5); }
 struct Choice {
     Mass added;
     int pairs;
-    uint32_t mask; // four bits per denomination, since a count is in 0..10
+    uint32_t mask;
 };
 
 Choice right[capacity], scratch[capacity];
 
-// Prefer earlier denominations on equal pair counts. The first input row
-// occupies the highest nibble, so comparing masks compares counts in order.
 int shift(int i) { return 4 * (maxKinds - 1 - i); }
 bool fewer(const Choice& a, const Choice& b) {
     return a.pairs < b.pairs || (a.pairs == b.pairs && a.mask > b.mask);
 }
 
-// A freestanding merge sort keeps the WASM module independent of libc.
-// Equal masses sort by pair count so the first entry is always optimal.
 void sort(Choice* a, int n) {
     if (n < 2) return;
     const int mid = n / 2;
@@ -88,7 +82,6 @@ bool solve(double target, double bar, const Stock* stock, int size, Plan& result
             if (left.added + right[m].added < goal) lo = m + 1;
             else hi = m;
         }
-        // Only the two neighbours around the target can be closest.
         for (int i = lo - 1; i <= lo; ++i) {
             if (i < 0 || i >= unique) continue;
             const Mass added = left.added + right[i].added;

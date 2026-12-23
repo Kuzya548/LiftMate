@@ -4,7 +4,6 @@ const serve = require('../serve.cjs');
 const {once} = require('node:events');
 const path = require('node:path');
 
-// Count calls to the real export rather than inferring them from the UI.
 async function traceSolver(ctx) {
   await ctx.addInitScript(() => {
     const instantiate = WebAssembly.instantiate.bind(WebAssembly);
@@ -184,7 +183,6 @@ async function scenario(browser,url,width,theme,engine) {
   assert.equal(await reopened.inputValue('[data-part=target]'),'85');
   await reopened.click('#send-plates');
   assert.equal(await reopened.locator('[data-part=weight]').innerText(),'70 кг');
-  // Both 20+5 and 15+10 are optimal. Pick a pair still in stock.
   const ten = reopened.getByRole('button',{name:'Добавить пару 10 кг',exact:true});
   const extra = await ten.isEnabled() ? 10 : 20;
   await reopened.getByRole('button',{name:'Добавить пару '+extra+' кг',exact:true}).click();

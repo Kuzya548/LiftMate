@@ -1,5 +1,3 @@
-// The buffer is owned by this WASM instance. No malloc or borrowed result
-// views: each synchronous call copies the selected counts before returning.
 export async function createPlateSolver(bytes) {
   const {instance} = await WebAssembly.instantiate(bytes);
   const {memory, plate_buffer, plate_solve} = instance.exports;

@@ -1,4 +1,3 @@
-// Dependencies are supplied by the page. No module-level state, storage or navigation.
 export function connectCalculators({
   max, plates, strength, sendToPlates, sendToStrength, reset
 }) {

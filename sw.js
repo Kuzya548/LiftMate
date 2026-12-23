@@ -1,4 +1,3 @@
-// Increment on each release, including changes to imported modules.
 const prefix = 'liftmate:' + self.registration.scope + ':';
 const version = prefix + '5';
 const assets = [
